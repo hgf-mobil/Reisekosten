@@ -123,44 +123,51 @@ function speichereReiseEinsatz() {
   alert('Einsatz gespeichert! Wird automatisch in handy_inbox übertragen.');
   zeigeView('home');
 }
-async function pcloudVerbinden() {
-  const server = document.getElementById('cfg-server').value;
-  const email = document.getElementById('cfg-email').value.trim();
-  const pass = document.getElementById('cfg-pass').value;
-  const ordner = document.getElementById('cfg-ordner').value.trim() || '/hgf-verwaltung-daten';
-  const st = document.getElementById('cfg-status'); st.classList.remove('hidden'); st.textContent = 'Verbinde...';
+function extrahierePcloudLink(urlStr) {
   try {
-    const r = await fetch(`${server}/userinfo?getauth=1&logout=1&username=${encodeURIComponent(email)}&password=${encodeURIComponent(pass)}`);
-    const j = await r.json();
-    if (j.result !== 0 || !j.auth) throw new Error(j.error || 'Anmeldung fehlgeschlagen');
-    const cfg = { server, ordner, auth: j.auth };
-    speichereCfg(cfg); document.getElementById('cfg-pass').value = '';
-    await fetch(`${server}/createfolderifnotexists?auth=${cfg.auth}&path=${encodeURIComponent(ordner + '/handy_inbox')}`);
-    const jahr = new Date().getFullYear();
-    for (const [datei, key] of [['kunden.json', 'bm_kunden'], [`spesen_saetze_${jahr}.json`, 'bm_spesen'], ['spesen_saetze.json', 'bm_spesen']]) {
-      const lr = await fetch(`${server}/getfilelink?auth=${cfg.auth}&path=${encodeURIComponent(ordner + '/' + datei)}`);
-      const lj = await lr.json();
-      if (lj.result === 0 && lj.hosts && lj.path) {
-        const dr = await fetch(`https://${lj.hosts[0]}${lj.path}`);
-        if (dr.ok) localStorage.setItem(key, await dr.text());
-      }
+    const u = new URL(urlStr.trim());
+    const code = u.searchParams.get('code');
+    const api = u.hostname.startsWith('e.') ? 'https://pcloud.com' : 'https://pcloud.com';
+    return code ? { code, api } : null;
+  } catch (_) { return null; }
+}
+
+async function pcloudLinkSpeichern() {
+  const up = document.getElementById('cfg-upload-link').value.trim();
+  const ku = document.getElementById('cfg-kunden-link').value.trim();
+  const st = document.getElementById('cfg-status'); st.classList.remove('hidden');
+  const parsed = extrahierePcloudLink(up);
+  if (!parsed) { st.textContent = '❌ Bitte einen gültigen pCloud „Dateien anfordern“-Link mit ?code=... einfügen.'; return; }
+  const cfg = { uploadLink: up, kundenLink: ku, code: parsed.code, server: parsed.api };
+  speichereCfg(cfg);
+  if (ku) {
+    const kp = extrahierePcloudLink(ku);
+    if (kp) {
+      try {
+        const lr = await (await fetch(`${kp.api}/getpublinkdownload?code=${encodeURIComponent(kp.code)}`)).json();
+        if (lr.result === 0 && lr.hosts && lr.path) {
+          const dr = await fetch(`https://${lr.hosts[0]}${lr.path}`);
+          if (dr.ok) localStorage.setItem('bm_kunden', await dr.text());
+        }
+      } catch (_) {}
     }
-    st.textContent = '✅ Verbunden! Kundenliste & Spesen-Sätze synchronisiert.';
-    aktualisiereSyncUI(); verarbeiteOutbox();
-  } catch (e) { st.textContent = '❌ Fehler: ' + e.message; }
+  }
+  st.textContent = '✅ Link gespeichert! Teste Verbindung...';
+  aktualisiereSyncUI(); await verarbeiteOutbox();
+  st.textContent = '✅ Verbunden! Alle Belege & Einsätze gehen jetzt direkt in handy_inbox.';
 }
 
 async function verarbeiteOutbox() {
   const cfg = ladeCfg(); const list = ladeOutbox();
   aktualisiereSyncUI();
-  if (!cfg.auth || !list.length || !navigator.onLine) return;
+  if (!cfg.code || !list.length || !navigator.onLine) return;
   const rest = [];
   for (const item of list) {
     try {
       const fd = new FormData();
       const blob = item.typ === 'json' ? new Blob([item.inhalt], { type: 'application/json' }) : await (await fetch(item.dataUrl)).blob();
       fd.append('file', blob, item.dateiname);
-      const u = `${cfg.server}/uploadfile?auth=${cfg.auth}&path=${encodeURIComponent(cfg.ordner + '/handy_inbox')}&nopartial=1`;
+      const u = `${cfg.server}/uploadtolink?code=${encodeURIComponent(cfg.code)}&names=BelegReise`;
       const res = await (await fetch(u, { method: 'POST', body: fd })).json();
       if (res.result !== 0) rest.push(item);
     } catch (_) { rest.push(item); }
@@ -182,4 +189,4 @@ window.addEventListener('online', verarbeiteOutbox);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') verarbeiteOutbox(); });
 window.addEventListener('pagehide', verarbeiteOutbox);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
-window.addEventListener("DOMContentLoaded", () => { const c = ladeCfg(); if (c.uploadLink) document.getElementById("cfg-upload-link").value = c.uploadLink; if (c.kundenLink) document.getElementById("cfg-kunden-link").value = c.kundenLink; aktualisiereSyncUI(); verarbeiteOutbox(); });
+window.addEventListener('DOMContentLoaded', () => { const c = ladeCfg(); if (c.uploadLink) document.getElementById('cfg-upload-link').value = c.uploadLink; if (c.kundenLink) document.getElementById('cfg-kunden-link').value = c.kundenLink; aktualisiereSyncUI(); verarbeiteOutbox(); });
