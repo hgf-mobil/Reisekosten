@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1e3a5f">
+  <title>Beleg &amp; Reise</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 onclick="zeigeView('home')" style="cursor:pointer;">🧳 Beleg &amp; Reise</h1>
+  <span id="sync-badge" class="badge" onclick="verarbeiteOutbox()">☁️ Nicht verbunden</span>
+</header>
+<div class="container">
+  <div id="view-home" class="tile-grid">
+    <button class="tile" onclick="zeigeView('reise')"><span class="ico">🚗</span><div>Einsatz &amp; Reisekosten<small>Zeiten, km-Etappen &amp; automatische Spesen (DE/Ausland)</small></div></button>
+    <button class="tile" onclick="zeigeView('scanner')"><span class="ico">📄</span><div>Beleg- &amp; QR-Scanner<small>Kamera-Scan, Begradigung, PDF &amp; QR-Belegabruf</small></div></button>
+    <button class="tile" onclick="zeigeView('settings')"><span class="ico">⚙️</span><div>Cloud &amp; Kundenliste<small>pCloud verbinden &amp; Kunden synchronisieren</small></div></button>
+    <div id="outbox-card" class="card hidden"><h2>⏳ Warteschlange (wird automatisch gesendet)</h2><div id="outbox-liste"></div></div>
+  </div>
+  <div id="view-reise" class="hidden">
+    <div class="card">
+      <h2>🚗 Einsatz &amp; Reisekosten erfassen</h2>
+      <div id="vortag-hotel-info" class="info-box hidden"></div>
+      <div class="row2">
+        <div><label>Datum</label><input type="date" id="r-datum" onchange="berechneReise()"></div>
+        <div><label>Kunde</label><select id="r-kunde"></select></div>
+      </div>
+      <label>Projekt / Einsatzort / Zweck</label>
+      <input type="text" id="r-zweck" placeholder="z. B. Baustellenprüfung Gasleitung">
+      <div class="row2">
+        <div><label>Abfahrt / Beginn</label><input type="time" id="r-start" value="07:30" onchange="berechneReise()"></div>
+        <div><label>Ankunft / Ende</label><input type="time" id="r-ende" value="17:00" onchange="berechneReise()"></div>
+      </div>
+      <div class="row2">
+        <div><label>Dauer (Std.)</label><input type="number" step="0.25" id="r-std-gesamt" onchange="berechneReise()"></div>
+        <div><label>Abzug inkl. Std.</label><input type="number" step="0.25" id="r-std-abzug" value="0" onchange="berechneReise()"></div>
+      </div>
+      <div class="info-box" id="r-std-ergebnis">Abrechenbare Stunden: <strong>9,50 Std.</strong></div>
+    </div>
+    <div class="card">
+      <h2>🛣️ Fahrten / Kilometer-Etappen</h2>
+      <div id="r-strecken-liste"></div>
+      <button type="button" class="btn btn-sec btn-sm" onclick="fuegeStreckeHinzu()">+ Weitere Strecke hinzufügen</button>
+      <div class="info-box" id="r-km-ergebnis">Gesamt-Kilometer: <strong>0 km</strong></div>
+    </div>
+    <div class="card">
+      <h2>🍽️ Verpflegungsmehraufwand (Automatik)</h2>
+      <label>🏨 Übernachtung folgt heute?</label>
+      <div class="pill-group">
+        <div id="pill-ueb-nein" class="pill active" onclick="setzeUebernachtung(false)">Nein (Heimfahrt)</div>
+        <div id="pill-ueb-ja" class="pill" onclick="setzeUebernachtung(true)">Ja (Hotel)</div>
+      </div>
+      <div class="row2">
+        <div><label>Land (BMF-Satz)</label><select id="r-land" onchange="berechneReise()"></select></div>
+        <div><label>Mahlzeit gestellt</label><select id="r-abzug-mahlzeit" onchange="berechneReise()">
+          <option value="0">Keine Kürzung (0 %)</option>
+          <option value="0.20">Frühstück (-20 %)</option>
+          <option value="0.40">Mittag/Abend (-40 %)</option>
+          <option value="0.60">Frühstück + 1 Mahlzeit (-60 %)</option>
+        </select></div>
+      </div>
+      <div class="row2">
+        <div><label>Spesen-Art</label><input type="text" id="r-spesen-art" readonly></div>
+        <div><label>Spesen (€)</label><input type="number" step="0.01" id="r-spesen-eur"></div>
+      </div>
+      <button type="button" class="btn btn-success" onclick="speichereReiseEinsatz()">💾 Speichern (wird automatisch gesendet)</button>
+      <button type="button" class="btn btn-sec" onclick="zeigeView('home')">← Zurück</button>
+    </div>
+  </div>
+  <div id="view-scanner" class="hidden">
+    <div class="card">
+      <h2>📄 Beleg- &amp; QR-Scanner</h2>
+      <div style="position:relative; background:#000; border-radius:10px; overflow:hidden;">
+        <video id="cam-video" autoplay playsinline style="width:100%; display:block; max-height:360px; object-fit:cover;"></video>
+        <canvas id="cam-canvas" class="hidden"></canvas>
+      </div>
+      <div id="qr-banner" class="info-box hidden" style="background:#eff6ff; border-color:#93c5fd;">
+        <strong>🔗 QR-Code erkannt:</strong> <span id="qr-text"></span><br>
+        <small id="qr-status">Prüfe verlinkten Beleg...</small>
+      </div>
+      <div class="row2">
+        <button type="button" class="btn btn-primary" onclick="aufnahmeMachen()">📸 Seite scannen</button>
+        <label class="btn btn-sec" style="text-align:center; margin-top:10px; cursor:pointer;">🖼️ Foto wählen<input type="file" accept="image/*,.pdf" class="hidden" onchange="dateiAusGewaehlt(event)"></label>
+      </div>
+      <div class="row2">
+        <div><label>Bildmodus</label><select id="scan-modus" onchange="vorschauNeuZeichnen()">
+          <option value="bw">Dokument (S/W Kontrast)</option>
+          <option value="color">Farbe (Original)</option>
+        </select></div>
+        <div><label>Erfasste Seiten</label><input type="text" id="scan-seiten-info" value="0 Seiten" readonly></div>
+      </div>
+      <div id="scan-thumbs" style="display:flex; gap:8px; overflow-x:auto; margin-top:10px;"></div>
+      <label>Kurzer Hinweis für das Büro (optional)</label>
+      <input type="text" id="scan-notiz" placeholder="z. B. Tanken Fahrt DVGW / Parkhaus">
+      <button type="button" class="btn btn-success" onclick="speichereScanBeleg()">💾 Beleg speichern (in handy_inbox)</button>
+      <button type="button" class="btn btn-sec" onclick="scannerStoppen(); zeigeView('home')">← Zurück</button>
+    </div>
+  </div>
+  <div id="view-settings" class="hidden">
+    <div class="card">
+      <h2>⚙️ pCloud &amp; Kundenliste</h2>
+      <label>pCloud Server</label>
+      <select id="cfg-server">
+        <option value="https://pcloud.com">Europa (://pcloud.com / ://pcloud.com)</option>
+        <option value="https://pcloud.com">USA / Global (://pcloud.com)</option>
+      </select>
+      <label>pCloud E-Mail</label>
+      <input type="email" id="cfg-email" placeholder="deine@email.de">
+      <label>pCloud Passwort (für einmalige Token-Anmeldung)</label>
+      <input type="password" id="cfg-pass" placeholder="••••••••">
+      <label>Ordner-Pfad in pCloud</label>
+      <input type="text" id="cfg-ordner" value="/hgf-verwaltung-daten">
+      <button type="button" class="btn btn-primary" onclick="pcloudVerbinden()">🔗 Verbinden &amp; Kundenliste laden</button>
+      <div id="cfg-status" class="info-box hidden"></div>
+      <button type="button" class="btn btn-sec" onclick="zeigeView('home')">← Zurück</button>
+    </div>
+  </div>
+</div>
+<script src="app.js"></script>
+<script src="scanner.js"></script>
+</body>
+</html>
