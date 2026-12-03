@@ -104,17 +104,11 @@
   <div id="view-settings" class="hidden">
     <div class="card">
       <h2>⚙️ pCloud &amp; Kundenliste</h2>
-      <label>pCloud Server</label>
-      <select id="cfg-server">
-        <option value="https://pcloud.com">Europa (://pcloud.com / ://pcloud.com)</option>
-        <option value="https://pcloud.com">USA / Global (://pcloud.com)</option>
-      </select>
-      <label>pCloud App Client-ID (einmalig aus ://pcloud.com)</label>
-      <input type="text" id="cfg-client-id" placeholder="z. B. xYz123AbC">
-      <label>Ordner-Pfad in pCloud</label>
-      <input type="text" id="cfg-ordner" value="/hgf-verwaltung-daten">
-      <button type="button" class="btn btn-success" onclick="pcloudOAuthStarten()">🔐 Mit pCloud anmelden</button>
-      <button type="button" class="btn btn-primary" onclick="pcloudSyncLaden()">🔄 Kundenliste &amp; Spesen-Sätze laden</button>
+      <label>pCloud „Dateien anfordern“-Link (für handy_inbox)</label>
+      <input type="url" id="cfg-upload-link" placeholder="https://pcloud.link...">
+      <label>Optional: Freigabelink auf kunden.json</label>
+      <input type="url" id="cfg-kunden-link" placeholder="https://pcloud.link...">
+      <button type="button" class="btn btn-success" onclick="pcloudLinkSpeichern()">💾 Link speichern &amp; Verbindung testen</button>
       <div id="cfg-status" class="info-box hidden"></div>
       <button type="button" class="btn btn-sec" onclick="zeigeView('home')">← Zurück</button>
     </div>
