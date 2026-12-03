@@ -109,13 +109,12 @@
         <option value="https://pcloud.com">Europa (://pcloud.com / ://pcloud.com)</option>
         <option value="https://pcloud.com">USA / Global (://pcloud.com)</option>
       </select>
-      <label>pCloud E-Mail</label>
-      <input type="email" id="cfg-email" placeholder="deine@email.de">
-      <label>pCloud Passwort (für einmalige Token-Anmeldung)</label>
-      <input type="password" id="cfg-pass" placeholder="••••••••">
+      <label>pCloud App Client-ID (einmalig aus ://pcloud.com)</label>
+      <input type="text" id="cfg-client-id" placeholder="z. B. xYz123AbC">
       <label>Ordner-Pfad in pCloud</label>
       <input type="text" id="cfg-ordner" value="/hgf-verwaltung-daten">
-      <button type="button" class="btn btn-primary" onclick="pcloudVerbinden()">🔗 Verbinden &amp; Kundenliste laden</button>
+      <button type="button" class="btn btn-success" onclick="pcloudOAuthStarten()">🔐 Mit pCloud anmelden</button>
+      <button type="button" class="btn btn-primary" onclick="pcloudSyncLaden()">🔄 Kundenliste &amp; Spesen-Sätze laden</button>
       <div id="cfg-status" class="info-box hidden"></div>
       <button type="button" class="btn btn-sec" onclick="zeigeView('home')">← Zurück</button>
     </div>
