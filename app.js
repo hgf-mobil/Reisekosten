@@ -135,7 +135,7 @@ function speichereReiseEinsatz() {
 function extrahierePcloudLink(urlStr) {
   try {
     const u = new URL(urlStr.trim());
-    const code = u.searchParams.get('code');
+    const m = urlStr.match(/[?&#]code=([^&\s]+)/i); const code = m ? decodeURIComponent(m[1]) : null;
     const api = u.hostname.startsWith('e.') ? PCLOUD_EU : PCLOUD_US;
     return code ? { code, api } : null;
   } catch (_) { return null; }
