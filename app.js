@@ -166,7 +166,7 @@ async function pcloudLinkSpeichern() {
   st.textContent = '✅ Verbunden! Alle Belege & Einsätze gehen jetzt direkt in handy_inbox.';
 }
 
-async function verarbeiteOutbox() {
+async function verarbeiteOutbox(manuell = false) { const stEl = document.getElementById("outbox-status"); if (stEl && manuell) stEl.textContent = "Sende..."; if (!ladeCfg().code && stEl && manuell) { stEl.textContent = "⚠️ Kein pCloud-Link gespeichert! Bitte unter Cloud & Kundenliste einfügen."; return; }
   const cfg = ladeCfg(); const list = ladeOutbox();
   aktualisiereSyncUI();
   if (!cfg.code || !list.length || !navigator.onLine) return;
