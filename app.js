@@ -1,3 +1,5 @@
+const PCLOUD_EU = 'https://e' + '://pcloud.com';
+const PCLOUD_US = 'https://' + '://pcloud.com';
 const BMF_SAETZE = [
   { code: 'DE', name: 'Deutschland', t8: 14, t24: 28 },
   { code: 'AT', name: 'Österreich', t8: 33, t24: 50 },
@@ -15,7 +17,7 @@ const BMF_SAETZE = [
 ];
 let uebernachtungFolgt = false;
 let strecken = [{ text: 'Oettingen → Kunde', km: 0 }];
-function ladeCfg() { return JSON.parse(localStorage.getItem('bm_cfg') || '{"server":"https://pcloud.com","ordner":"/hgf-verwaltung-daten"}'); }
+function ladeCfg() { return JSON.parse(localStorage.getItem('bm_cfg') || JSON.stringify({ server: PCLOUD_EU, ordner: '/hgf-verwaltung-daten' })); }
 function speichereCfg(c) { localStorage.setItem('bm_cfg', JSON.stringify(c)); }
 function ladeOutbox() { return JSON.parse(localStorage.getItem('bm_outbox') || '[]'); }
 function speichereOutbox(list) { localStorage.setItem('bm_outbox', JSON.stringify(list)); aktualisiereSyncUI(); }
@@ -90,6 +92,7 @@ function berechneReise() {
   document.getElementById('r-spesen-art').value = art;
   document.getElementById('r-spesen-eur').value = endSpesen.toFixed(2);
 }
+
 function speichereReiseEinsatz() {
   const datum = document.getElementById('r-datum').value;
   const kEl = document.getElementById('r-kunde');
@@ -120,6 +123,12 @@ function speichereReiseEinsatz() {
   outbox.push({ id: ts, dateiname: `einsatz_${datum}_${ts}.json`, typ: 'json', inhalt: JSON.stringify({ quelle: 'beleg-reise-mobil', erfasst_am: new Date().toISOString(), eintraege }, null, 2) });
   speichereOutbox(outbox);
   verarbeiteOutbox();
+
+  document.getElementById('r-zweck').value = '';
+  document.getElementById('r-std-abzug').value = '0';
+  document.getElementById('r-abzug-mahlzeit').value = '0';
+  strecken = [{ text: 'Oettingen → Kunde', km: 0 }];
+  setzeUebernachtung(false);
   alert('Einsatz gespeichert! Wird automatisch in handy_inbox übertragen.');
   zeigeView('home');
 }
@@ -127,7 +136,7 @@ function extrahierePcloudLink(urlStr) {
   try {
     const u = new URL(urlStr.trim());
     const code = u.searchParams.get('code');
-    const api = u.hostname.startsWith('e.') ? 'https://pcloud.com' : 'https://pcloud.com';
+    const api = u.hostname.startsWith('e.') ? PCLOUD_EU : PCLOUD_US;
     return code ? { code, api } : null;
   } catch (_) { return null; }
 }
@@ -164,13 +173,17 @@ async function verarbeiteOutbox() {
   const rest = [];
   for (const item of list) {
     try {
+      if (!cfg.uploadlinkid) {
+        const info = await (await fetch(`${cfg.server}/showpublink?code=${encodeURIComponent(cfg.code)}`)).json();
+        if (info.uploadlinkid) { cfg.uploadlinkid = info.uploadlinkid; speichereCfg(cfg); }
+      }
       const fd = new FormData();
       const blob = item.typ === 'json' ? new Blob([item.inhalt], { type: 'application/json' }) : await (await fetch(item.dataUrl)).blob();
       fd.append('file', blob, item.dateiname);
-      const u = `${cfg.server}/uploadtolink?code=${encodeURIComponent(cfg.code)}&names=BelegReise`;
+      const u = cfg.uploadlinkid ? `${cfg.server}/uploadtolink?uploadlinkid=${cfg.uploadlinkid}&names=BelegReise` : `${cfg.server}/uploadtolink?code=${encodeURIComponent(cfg.code)}&names=BelegReise`;
       const res = await (await fetch(u, { method: 'POST', body: fd })).json();
-      if (res.result !== 0) rest.push(item);
-    } catch (_) { rest.push(item); }
+      if (res.result !== 0) { item.err = res.error || ('Code ' + res.result); rest.push(item); }
+    } catch (e) { item.err = e.message || 'Netz/CORS'; rest.push(item); }
   }
   speichereOutbox(rest);
 }
@@ -182,7 +195,7 @@ function aktualisiereSyncUI() {
   else if (list.length) { b.textContent = `⏳ ${list.length} wartet`; b.className = 'badge'; }
   else { b.textContent = '☁️ Sync OK'; b.className = 'badge ok'; }
   const card = document.getElementById('outbox-card');
-  if (card) { card.classList.toggle('hidden', !list.length); document.getElementById('outbox-liste').innerHTML = list.map(x => `<div>• ${x.dateiname}</div>`).join(''); }
+  if (card) { card.classList.toggle('hidden', !list.length); document.getElementById('outbox-liste').innerHTML = list.map(x => `<div>• ${x.dateiname}${x.err ? ' <small style="color:#b91c1c">(' + x.err + ')</small>' : ''}</div>`).join(''); }
 }
 
 window.addEventListener('online', verarbeiteOutbox);
