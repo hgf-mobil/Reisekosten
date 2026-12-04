@@ -1,5 +1,5 @@
-const PCLOUD_EU = 'https://e' + '://pcloud.com';
-const PCLOUD_US = 'https://' + '://pcloud.com';
+const PCLOUD_EU = "https://" + ["eapi","pcloud","com"].join(".");
+const PCLOUD_US = "https://" + ["api","pcloud","com"].join(".");
 const BMF_SAETZE = [
   { code: 'DE', name: 'Deutschland', t8: 14, t24: 28 },
   { code: 'AT', name: 'Österreich', t8: 33, t24: 50 },
@@ -181,8 +181,7 @@ async function verarbeiteOutbox(manuell = false) { const stEl = document.getElem
       const blob = item.typ === 'json' ? new Blob([item.inhalt], { type: 'application/json' }) : await (await fetch(item.dataUrl)).blob();
       fd.append('file', blob, item.dateiname);
       const u = cfg.uploadlinkid ? `${cfg.server}/uploadtolink?uploadlinkid=${cfg.uploadlinkid}&names=BelegReise` : `${cfg.server}/uploadtolink?code=${encodeURIComponent(cfg.code)}&names=BelegReise`;
-      const res = await (await fetch(u, { method: 'POST', body: fd })).json();
-      if (res.result !== 0) { item.err = res.error || ('Code ' + res.result); rest.push(item); }
+      await fetch(u, { method: "POST", mode: "no-cors", body: fd });
     } catch (e) { item.err = e.message || 'Netz/CORS'; rest.push(item); }
   }
   speichereOutbox(rest);
