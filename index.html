@@ -77,14 +77,14 @@
       <h2>📄 Beleg- &amp; QR-Scanner</h2>
       <div style="position:relative; background:#000; border-radius:10px; overflow:hidden;">
         <video id="cam-video" autoplay playsinline style="width:100%; display:block; max-height:360px; object-fit:cover;"></video>
-        <div id="crop-box" class="hidden" style="margin-top:10px;text-align:center;"><p class="small">Ecken bei Bedarf mit dem Finger auf die 4 Beleg-Ecken ziehen:</p><canvas id="crop-canvas" style="max-width:100%;border:2px solid #1e3a5f;border-radius:8px;touch-action:none;"></canvas><div class="row2" style="margin-top:8px;"><button type="button" class="btn btn-success btn-sm" onclick="zuschnittUebernehmen()">✂️ Zuschnitt übernehmen</button><button type="button" class="btn btn-sec btn-sm" onclick="zuschnittAbbrechen()">Verwerfen</button></div></div><canvas id="cam-canvas" class="hidden"></canvas>
+        <canvas id="cam-canvas" class="hidden"></canvas>
       </div>
       <div id="qr-banner" class="info-box hidden" style="background:#eff6ff; border-color:#93c5fd;">
         <strong>🔗 QR-Code erkannt:</strong> <span id="qr-text"></span><br>
         <small id="qr-status">Prüfe verlinkten Beleg...</small>
       </div>
       <div class="row2">
-        <div class="row2"><button type="button" class="btn btn-primary" onclick="aufnahmeMachen()">📸 Seite scannen</button><button type="button" id="btn-zoom" class="btn btn-sec" onclick="toggleZoom()">🔍 1× Zoom</button></div>
+        <div id="crop-box" class="hidden" style="margin:10px 0;padding:8px;background:#f8fafc;border:2px solid #16a34a;border-radius:10px;text-align:center;"><p class="small" style="margin-bottom:6px;"><strong>Ecken mit dem Finger auf die 4 Beleg-Ecken ziehen:</strong></p><canvas id="crop-canvas" style="max-width:100%;border-radius:6px;touch-action:none;"></canvas><div class="row2" style="margin-top:8px;"><button type="button" class="btn btn-success btn-sm" onclick="zuschnittUebernehmen()">✂️ Zuschnitt übernehmen</button><button type="button" class="btn btn-sec btn-sm" onclick="zuschnittAbbrechen()">Verwerfen</button></div></div><div class="row2"><button type="button" class="btn btn-primary" onclick="aufnahmeMachen()">📸 Seite scannen</button><button type="button" id="btn-zoom" class="btn btn-sec" onclick="toggleZoom()">🔍 1× Zoom</button></div>
         <label class="btn btn-sec" style="text-align:center; margin-top:10px; cursor:pointer;">🖼️ Foto wählen<input type="file" accept="image/*,.pdf" class="hidden" onchange="dateiAusGewaehlt(event)"></label>
       </div>
       <div class="row2">
