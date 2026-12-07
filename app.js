@@ -173,9 +173,6 @@ async function verarbeiteOutbox(manuell = false) { const stEl = document.getElem
   const rest = [];
   for (const item of list) {
     try {
-      if (!cfg.uploadlinkid) {
-        const info = await (await fetch(`${cfg.server}/showpublink?code=${encodeURIComponent(cfg.code)}`)).json();
-        if (info.uploadlinkid) { cfg.uploadlinkid = info.uploadlinkid; speichereCfg(cfg); }
       }
       const fd = new FormData();
       const blob = item.typ === 'json' ? new Blob([item.inhalt], { type: 'application/json' }) : await (await fetch(item.dataUrl)).blob();
