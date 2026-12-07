@@ -173,7 +173,6 @@ async function verarbeiteOutbox(manuell = false) { const stEl = document.getElem
   const rest = [];
   for (const item of list) {
     try {
-      }
       const fd = new FormData();
       const blob = item.typ === 'json' ? new Blob([item.inhalt], { type: 'application/json' }) : await (await fetch(item.dataUrl)).blob();
       fd.append('file', blob, item.dateiname);
