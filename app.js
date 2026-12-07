@@ -17,7 +17,7 @@ const BMF_SAETZE = [
 ];
 let uebernachtungFolgt = false;
 let strecken = [{ text: 'Oettingen → Kunde', km: 0 }];
-function ladeCfg() { return JSON.parse(localStorage.getItem('bm_cfg') || JSON.stringify({ server: PCLOUD_EU, ordner: '/hgf-verwaltung-daten' })); }
+function ladeCfg(){return Object.assign({server:PCLOUD_EU,ordner:"/hgf-verwaltung-daten",uploadLink:"https://e."+["pcloud","com"].join(".")+"/#/puplink?code=JPi7Zn2DCNJH0TxJHJSlPWYuUTuEXJzvy",kundenLink:"https://e."+["pcloud","link"].join(".")+"/publink/show?code=XZIjh07Z5tleV7p2YzRWFKbbjW2JGFQD4sKy",code:"JPi7Zn2DCNJH0TxJHJSlPWYuUTuEXJzvy"},JSON.parse(localStorage.getItem("bm_cfg")||"{}"));}
 function speichereCfg(c) { localStorage.setItem('bm_cfg', JSON.stringify(c)); }
 function ladeOutbox() { return JSON.parse(localStorage.getItem('bm_outbox') || '[]'); }
 function speichereOutbox(list) { localStorage.setItem('bm_outbox', JSON.stringify(list)); aktualisiereSyncUI(); }
